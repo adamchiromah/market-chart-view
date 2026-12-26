@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#08111f">
+  <title>Market Chart View</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    :root{color-scheme:dark;--bg:#08111f;--panel:#101d30;--line:#26364b;--muted:#9aabc0;--green:#16c784;--red:#ea5b68}
+    *{box-sizing:border-box} body{margin:0;background:var(--bg);color:#f4f7fb;font:15px system-ui,Arial,sans-serif}
+    header{padding:17px 16px 12px;border-bottom:1px solid var(--line);background:#0b1728}
+    .brand{font-size:20px;font-weight:800;letter-spacing:.2px}.sub{color:var(--muted);font-size:12px;margin-top:3px}
+    main{max-width:1050px;margin:auto;padding:14px}
+    .toolbar{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:10px}
+    select,button{background:var(--panel);color:#fff;border:1px solid var(--line);border-radius:10px;padding:11px;font-size:14px;min-width:0}
+    .timeframes{display:flex;gap:7px;overflow:auto;padding:2px 0 12px}
+    .timeframes button{padding:8px 13px;white-space:nowrap}.timeframes button.active{border-color:var(--green);color:var(--green)}
+    .pricebox{display:flex;align-items:center;justify-content:space-between;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+    .price{font-size:22px;font-weight:750}.change{font-size:13px;color:var(--muted)}
+    #chart{height:390px;width:100%;background:#0b1728;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+    .note{color:var(--muted);font-size:12px;line-height:1.5;margin:10px 2px}
+    .section{margin-top:18px;font-weight:700}.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
+    .chip{background:var(--panel);border:1px solid var(--line);padding:8px 11px;border-radius:20px;color:#dce6f2;font-size:12px}
+    footer{padding:20px 14px 30px;text-align:center;color:var(--muted);font-size:11px}
+    @media(min-width:700px){.toolbar{grid-template-columns:220px 220px}#chart{height:520px}}
+  </style>
+</head>
+<body>
+<header><div class="brand">📊 MARKET CHART VIEW</div><div class="sub">A free charting project for the trading community</div></header>
+<main>
+  <div class="toolbar">
+    <select id="market" aria-label="Market">
+      <option value="crypto">Crypto</option><option value="forex">Forex</option>
+    </select>
+    <select id="symbol" aria-label="Trading pair"></select>
+  </div>
+  <div class="pricebox"><div><div class="change" id="pairLabel">BTC/USDT · Demo data</div><div class="price" id="lastPrice">—</div></div><div class="change" id="status">DEMO MODE</div></div>
+  <div class="timeframes" id="timeframes">
+    <button data-tf="1m">1m</button><button data-tf="5m">5m</button><button data-tf="15m" class="active">15m</button><button data-tf="1h">1H</button><button data-tf="4h">4H</button><button data-tf="1d">1D</button><button data-tf="1w">1W</button>
+  </div>
+  <div id="chart"></div>
+  <p class="note">Version 1 preview: the candles are sample data, not live market prices. Do not use this demo chart to make real trading decisions. TradingView Lightweight Charts is used under its open-source license; attribution is shown below.</p>
+  <div class="section">Coming next</div>
+  <div class="chips"><span class="chip">Live crypto prices</span><span class="chip">Forex data</span><span class="chip">Indicators</span><span class="chip">Drawing tools</span><span class="chip">Watchlist</span></div>
+</main>
+<footer>Market Chart View · Built for learning and community use<br>Charting library: TradingView Lightweight Charts</footer>
+<script src="https://unpkg.com/lightweight-charts@5.0.8/dist/lightweight-charts.standalone.production.js"></script>
+<script>
+(() => {
+  const marketEl=document.getElementById('market'), symbolEl=document.getElementById('symbol');
+  const chartEl=document.getElementById('chart'), priceEl=document.getElementById('lastPrice');
+  const labelEl=document.getElementById('pairLabel'), statusEl=document.getElementById('status');
+  const symbols={crypto:[['BTCUSDT','BTC/USDT'],['ETHUSDT','ETH/USDT'],['BNBUSDT','BNB/USDT'],['SOLUSDT','SOL/USDT']],forex:[['EURUSD','EUR/USD'],['GBPUSD','GBP/USD'],['USDJPY','USD/JPY'],['AUDUSD','AUD/USD']]};
+  let chart,candleSeries,currentTf='15m';
+  function fillSymbols(){symbolEl.innerHTML='';symbols[marketEl.value].forEach(([v,t])=>{let o=document.createElement('option');o.value=v;o.textContent=t;symbolEl.appendChild(o)});drawDemo()}
+  function makeData(seed,count=100){let x=seed,price=seed;const out=[];let now=Math.floor(Date.now()/1000);const seconds={'1m':60,'5m':300,'15m':900,'1h':3600,'4h':14400,'1d':86400,'1w':604800}[currentTf];for(let i=count-1;i>=0;i--){x=(x*9301+49297)%233280;let move=((x/233280)-.49)*price*.018;let open=price;let close=Math.max(.0001,open+move);let high=Math.max(open,close)*(1+((x%100)/10000));let low=Math.min(open,close)*(1-((x%80)/10000));out.push({time:now-i*seconds,open,high,low,close});price=close;}return out}
+  function drawDemo(){if(!window.LightweightCharts){statusEl.textContent='CHART LIBRARY NOT LOADED';return}
+    if(chart)chart.remove();
+    chart=LightweightCharts.createChart(chartEl,{layout:{background:{type:'solid',color:'#0b1728'},textColor:'#a9b8ca'},grid:{vertLines:{color:'#17263a'},horzLines:{color:'#17263a'}},rightPriceScale:{borderColor:'#26364b'},timeScale:{borderColor:'#26364b',timeVisible:true},crosshair:{mode:0},width:chartEl.clientWidth,height:chartEl.clientHeight});
+    candleSeries=chart.addSeries(LightweightCharts.CandlestickSeries,{upColor:'#16c784',downColor:'#ea5b68',borderVisible:false,wickUpColor:'#16c784',wickDownColor:'#ea5b68'});
+    const symbol=symbolEl.value;let seed=marketEl.value==='crypto'? (symbol==='BTCUSDT'?67000:symbol==='ETHUSDT'?3500:symbol==='BNBUSDT'?600:150) : (symbol==='USDJPY'?150:symbol==='GBPUSD'?1.27:symbol==='AUDUSD'?.66:1.08);
+    const data=makeData(seed);candleSeries.setData(data);chart.timeScale().fitContent();
+    const last=data[data.length-1].close;priceEl.textContent=last.toLocaleString(undefined,{maximumFractionDigits:marketEl.value==='crypto'?2:5});
+    labelEl.textContent=symbolEl.options[symbolEl.selectedIndex].text+' · Sample candles';statusEl.textContent='DEMO MODE';
+  }
+  marketEl.addEventListener('change',fillSymbols);symbolEl.addEventListener('change',drawDemo);
+  document.getElementById('timeframes').addEventListener('click',e=>{if(e.target.dataset.tf){currentTf=e.target.dataset.tf;document.querySelectorAll('.timeframes button').forEach(b=>b.classList.toggle('active',b===e.target));drawDemo()}});
+  new ResizeObserver(()=>{if(chart)chart.applyOptions({width:chartEl.clientWidth,height:chartEl.clientHeight})}).observe(chartEl);
+  fillSymbols();
+})();
+</script>
+</body></html>
